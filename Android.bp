@@ -1,0 +1,68 @@
+// JSch, the maintained fork by Matthias Wiedemann (https://github.com/mwiede/jsch, BSD-style license),
+// tag jsch-2.28.9: SSH2 and SFTP client in Java, used by the Files app (PcFiles) of LineageOS for PCs.
+// Upstream sources are untouched. The multi-release layout of the Maven build is flattened here: the Java 10
+// version probe, the Java 11 XDH and the Java 15 EdDSA classes replace the base ones. Left out: the agent
+// connectors (JNA, junixsocket), the log4j2 and slf4j loggers, GSS (org.ietf.jgss is not on Android) and
+// the Bouncy Castle add-ons (plain JCE only).
+package {
+    default_applicable_licenses: ["external_jsch_license"],
+}
+
+license {
+    name: "external_jsch_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-BSD"],
+    license_text: [
+        "LICENSE.txt",
+        "LICENSE.JZlib.txt",
+        "LICENSE.jBCrypt.txt",
+    ],
+}
+
+genrule {
+    name: "jsch-version-java",
+    srcs: ["src/main/java-templates/com/jcraft/jsch/Version.java"],
+    out: ["com/jcraft/jsch/Version.java"],
+    cmd: "sed 's/\\$${versionWithoutMinus}/2.28.9/' $(in) > $(out)",
+}
+
+filegroup {
+    name: "jsch-overlay-srcs",
+    srcs: [
+        "src/main/java10/com/jcraft/jsch/JavaVersion.java",
+        "src/main/java11/com/jcraft/jsch/jce/XDH.java",
+        "src/main/java15/com/jcraft/jsch/jce/KeyPairGenEdDSA.java",
+        "src/main/java15/com/jcraft/jsch/jce/SignatureEd25519.java",
+        "src/main/java15/com/jcraft/jsch/jce/SignatureEd448.java",
+        "src/main/java15/com/jcraft/jsch/jce/SignatureEdDSA.java",
+    ],
+}
+
+java_library {
+    name: "jsch",
+    srcs: [
+        "src/main/java/**/*.java",
+        ":jsch-overlay-srcs",
+        ":jsch-version-java",
+    ],
+    exclude_srcs: [
+        // replaced by the overlay files above
+        "src/main/java/com/jcraft/jsch/JavaVersion.java",
+        "src/main/java/com/jcraft/jsch/jce/XDH.java",
+        "src/main/java/com/jcraft/jsch/jce/KeyPairGenEdDSA.java",
+        "src/main/java/com/jcraft/jsch/jce/SignatureEd25519.java",
+        "src/main/java/com/jcraft/jsch/jce/SignatureEd448.java",
+        "src/main/java/com/jcraft/jsch/jce/SignatureEdDSA.java",
+        // dependencies that are not on Android
+        "src/main/java/com/jcraft/jsch/Slf4jLogger.java",
+        "src/main/java/com/jcraft/jsch/Log4j2Logger.java",
+        "src/main/java/com/jcraft/jsch/PageantConnector.java",
+        "src/main/java/com/jcraft/jsch/JUnixSocketFactory.java",
+        "src/main/java/com/jcraft/jsch/SSHAgentConnector.java",
+        "src/main/java/com/jcraft/jsch/jgss/**/*.java",
+        "src/main/java/com/jcraft/jsch/bc/**/*.java",
+    ],
+    sdk_version: "core_current",
+    java_version: "1.8",
+    visibility: ["//packages/apps/PcFiles"],
+}
